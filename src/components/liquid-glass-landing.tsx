@@ -126,23 +126,25 @@ export function LiquidGlassLanding() {
             ? 'translate(-50%, -50%) scale(1.2)'
             : 'translate(-50%, -50%) scale(1)',
           width: bubbleState === "floating" 
-            ? '280px' 
+            ? '320px' 
             : bubbleState === "expanding"
-            ? '350px'
+            ? '380px'
             : bubbleState === "form"
             ? 'min(600px, 90vw)'
-            : '400px',
+            : '420px',
           height: bubbleState === "floating" 
-            ? '280px' 
+            ? '320px' 
             : bubbleState === "expanding"
-            ? '350px'
+            ? '380px'
             : 'auto',
-          minHeight: bubbleState === "form" ? '400px' : bubbleState === "researching" ? '200px' : 'auto',
-          background: 'rgba(255, 255, 255, 0.05)',
-          backdropFilter: 'blur(20px)',
-          WebkitBackdropFilter: 'blur(20px)',
-          border: '1px solid rgba(255, 255, 255, 0.1)',
-          borderRadius: bubbleState === "floating" || bubbleState === "expanding" ? '50%' : '32px',
+          minHeight: bubbleState === "form" ? '400px' : bubbleState === "researching" ? '220px' : 'auto',
+          background: bubbleState === "floating" || bubbleState === "expanding"
+            ? 'radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.25), transparent 40%), radial-gradient(circle at 70% 70%, rgba(74, 158, 255, 0.15), transparent 60%), linear-gradient(145deg, #363b4e, #2d3142)'
+            : 'linear-gradient(145deg, #2d3142, #252938)',
+          border: bubbleState === "floating" || bubbleState === "expanding" 
+            ? '2px solid rgba(0, 0, 0, 0.4)' 
+            : '1px solid rgba(0, 0, 0, 0.4)',
+          borderRadius: bubbleState === "floating" || bubbleState === "expanding" ? '50%' : '24px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -150,21 +152,22 @@ export function LiquidGlassLanding() {
           transition: 'all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1)',
           padding: bubbleState === "form" ? '2.5rem' : bubbleState === "researching" ? '2rem' : '2rem',
           zIndex: 10,
-          boxShadow: '0 8px 32px rgba(0, 0, 0, 0.3), 0 0 60px rgba(96, 165, 250, 0.2)',
+          boxShadow: bubbleState === "floating" || bubbleState === "expanding"
+            ? 'inset -8px -8px 20px rgba(0, 0, 0, 0.4), inset 8px 8px 20px rgba(255, 255, 255, 0.05), 0 20px 40px rgba(0, 0, 0, 0.5), 0 10px 20px rgba(74, 158, 255, 0.2), 0 0 60px rgba(74, 158, 255, 0.15)'
+            : 'inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 8px 16px rgba(0, 0, 0, 0.5), 0 16px 32px rgba(0, 0, 0, 0.8)',
         }}
         className={bubbleState === "floating" ? "floating-bubble" : ""}
       >
         {bubbleState === "floating" && (
-          <div style={{ textAlign: 'center', userSelect: 'none' }}>
+          <div style={{ textAlign: 'center', userSelect: 'none', padding: '1rem' }}>
             <h2 style={{ 
-              fontSize: '1.5rem', 
-              fontWeight: '600', 
+              fontSize: '1.6rem', 
+              fontWeight: '700', 
               margin: '0',
               lineHeight: '1.4',
-              background: 'linear-gradient(135deg, #60a5fa, #818cf8)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text',
+              color: '#e8e9ed',
+              textShadow: '0 2px 4px rgba(0, 0, 0, 0.5), 0 0 20px rgba(74, 158, 255, 0.3)',
+              letterSpacing: '-0.01em'
             }}>
               {'What do you want to research today?'}
             </h2>
@@ -195,10 +198,8 @@ export function LiquidGlassLanding() {
               fontSize: '2rem', 
               fontWeight: '700', 
               margin: '0 0 0.5rem 0',
-              background: 'linear-gradient(135deg, #60a5fa, #818cf8)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text',
+              color: '#e8e9ed',
+              textShadow: '0 2px 4px rgba(0, 0, 0, 0.5), 0 1px 0 rgba(255, 255, 255, 0.1)',
               letterSpacing: '-0.02em'
             }}>
               {'Start Your Research'}
@@ -335,9 +336,11 @@ export function LiquidGlassLanding() {
                   type="button"
                   onClick={handleReset}
                   style={{
-                    background: 'var(--glass-bg)',
-                    border: '1px solid var(--glass-border)',
-                    padding: '0.875rem 1.5rem'
+                    background: 'linear-gradient(180deg, #2d3142, #252938)',
+                    border: '1px solid rgba(0, 0, 0, 0.5)',
+                    padding: '0.875rem 1.5rem',
+                    color: '#9da3b4',
+                    boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.05), inset 0 -1px 2px rgba(0, 0, 0, 0.2), 0 2px 4px rgba(0, 0, 0, 0.2)'
                   }}
                 >
                   {'Cancel'}
@@ -352,20 +355,19 @@ export function LiquidGlassLanding() {
             <div style={{
               width: '60px',
               height: '60px',
-              border: '4px solid rgba(96, 165, 250, 0.2)',
-              borderTop: '4px solid #60a5fa',
+              border: '4px solid rgba(74, 158, 255, 0.15)',
+              borderTop: '4px solid #4a9eff',
               borderRadius: '50%',
               animation: 'spin 1s linear infinite',
-              margin: '0 auto 1.5rem'
+              margin: '0 auto 1.5rem',
+              boxShadow: '0 4px 12px rgba(74, 158, 255, 0.3), inset 0 0 8px rgba(0, 0, 0, 0.3)'
             }} />
             <h3 style={{ 
               fontSize: '1.5rem', 
               fontWeight: '600', 
               margin: '0 0 0.5rem 0',
-              background: 'linear-gradient(135deg, #60a5fa, #818cf8)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text',
+              color: '#e8e9ed',
+              textShadow: '0 2px 4px rgba(0, 0, 0, 0.5), 0 0 20px rgba(74, 158, 255, 0.3)'
             }}>
               {statusMessage || 'Research in progress...'}
             </h3>
@@ -375,10 +377,12 @@ export function LiquidGlassLanding() {
             <button
               onClick={() => setIsDrawerOpen(true)}
               style={{
-                background: 'var(--glass-bg)',
-                border: '1px solid var(--glass-border)',
+                background: 'linear-gradient(180deg, #2d3142, #252938)',
+                border: '1px solid rgba(0, 0, 0, 0.5)',
                 padding: '0.75rem 1.5rem',
-                fontSize: '0.9rem'
+                fontSize: '0.9rem',
+                color: '#9da3b4',
+                boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.05), inset 0 -1px 2px rgba(0, 0, 0, 0.2), 0 2px 4px rgba(0, 0, 0, 0.2)'
               }}
             >
               {'View Agent Activity'}
@@ -386,11 +390,13 @@ export function LiquidGlassLanding() {
             <button
               onClick={handleReset}
               style={{
-                background: 'var(--glass-bg)',
-                border: '1px solid var(--glass-border)',
+                background: 'linear-gradient(180deg, #2d3142, #252938)',
+                border: '1px solid rgba(0, 0, 0, 0.5)',
                 padding: '0.75rem 1.5rem',
                 fontSize: '0.9rem',
-                marginLeft: '0.75rem'
+                marginLeft: '0.75rem',
+                color: '#9da3b4',
+                boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.05), inset 0 -1px 2px rgba(0, 0, 0, 0.2), 0 2px 4px rgba(0, 0, 0, 0.2)'
               }}
             >
               {'New Research'}
@@ -437,8 +443,7 @@ export function LiquidGlassLanding() {
             left: 0,
             right: 0,
             bottom: 0,
-            background: 'rgba(0, 0, 0, 0.5)',
-            backdropFilter: 'blur(4px)',
+            background: 'rgba(0, 0, 0, 0.75)',
             zIndex: 50,
             display: 'flex',
             alignItems: 'center',
@@ -454,7 +459,9 @@ export function LiquidGlassLanding() {
               width: '100%',
               maxHeight: '80vh',
               overflow: 'auto',
-              position: 'relative'
+              position: 'relative',
+              background: 'linear-gradient(145deg, #2d3142, #252938)',
+              boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 20px 40px rgba(0, 0, 0, 0.7), 0 10px 20px rgba(0, 0, 0, 0.5)'
             }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -470,10 +477,12 @@ export function LiquidGlassLanding() {
               <button
                 onClick={() => setIsDrawerOpen(false)}
                 style={{
-                  background: 'var(--glass-bg)',
-                  border: '1px solid var(--glass-border)',
+                  background: 'linear-gradient(180deg, #2d3142, #252938)',
+                  border: '1px solid rgba(0, 0, 0, 0.5)',
                   padding: '0.5rem 1rem',
-                  fontSize: '0.875rem'
+                  fontSize: '0.875rem',
+                  color: '#9da3b4',
+                  boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.05), inset 0 -1px 2px rgba(0, 0, 0, 0.2), 0 2px 4px rgba(0, 0, 0, 0.2)'
                 }}
               >
                 {'Close'}
