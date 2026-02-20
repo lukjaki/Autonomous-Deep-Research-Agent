@@ -339,7 +339,6 @@ export function LiquidGlassLanding() {
             </form>
           </div>
         )}
-      </div>
 
         {bubbleState === "researching" && jobId && (
           <div style={{
@@ -409,7 +408,6 @@ export function LiquidGlassLanding() {
             `}</style>
           </div>
         )}
-      </div>
       </div>
 
       {/* Results section - shown below the bubble when research is active */}
