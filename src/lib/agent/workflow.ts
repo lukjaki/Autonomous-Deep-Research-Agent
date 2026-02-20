@@ -34,7 +34,14 @@ export async function runResearchWorkflow(runtime: AgentRuntime): Promise<Workfl
       };
       await persistence.persist(jobId, state);
 
-      const iteration = await runOrchestratedIteration(runtime, state, attempt, profile.maxIterations);
+      const iteration = await runOrchestratedIteration(runtime, state, attempt, profile.maxIterations, async (progress) => {
+        state = {
+          ...state,
+          ...progress,
+          iteration_count: attempt
+        };
+        await persistence.persist(jobId, state);
+      });
 
       state = {
         ...state,

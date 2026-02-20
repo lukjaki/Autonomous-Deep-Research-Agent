@@ -73,6 +73,26 @@ Findings:
 `.trim();
 
 const GEMINI_FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash"] as const;
+const LLM_CALL_TIMEOUT_MS = Number(process.env.LLM_CALL_TIMEOUT_MS ?? "25000");
+const MASTRA_ITERATION_TIMEOUT_MS = Number(process.env.MASTRA_ITERATION_TIMEOUT_MS ?? "90000");
+
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timeoutId = setTimeout(() => {
+      reject(new Error(`${label} timed out after ${timeoutMs}ms`));
+    }, timeoutMs);
+
+    promise
+      .then((value) => {
+        clearTimeout(timeoutId);
+        resolve(value);
+      })
+      .catch((error) => {
+        clearTimeout(timeoutId);
+        reject(error);
+      });
+  });
+}
 
 function getGeminiModelCandidates(): string[] {
   const fromEnv = process.env.GEMINI_MODEL?.trim();
@@ -100,11 +120,15 @@ async function generatePlanWithGemini(prompt: string): Promise<string[]> {
 
   for (const modelName of candidates) {
     try {
-      const { object } = await generateObject({
-        model: google(modelName),
-        schema: PlannerStepOutputSchema,
-        prompt
-      });
+      const { object } = await withTimeout(
+        generateObject({
+          model: google(modelName),
+          schema: PlannerStepOutputSchema,
+          prompt
+        }),
+        LLM_CALL_TIMEOUT_MS,
+        `Gemini planner (${modelName})`
+      );
       return sanitizePlan(object.plan);
     } catch (error) {
       lastError = error;
@@ -125,10 +149,14 @@ async function generateReportWithGemini(prompt: string): Promise<string> {
 
   for (const modelName of candidates) {
     try {
-      const { text } = await generateText({
-        model: google(modelName),
-        prompt
-      });
+      const { text } = await withTimeout(
+        generateText({
+          model: google(modelName),
+          prompt
+        }),
+        LLM_CALL_TIMEOUT_MS,
+        `Gemini writer (${modelName})`
+      );
       return text.trim();
     } catch (error) {
       lastError = error;
@@ -158,19 +186,46 @@ function sanitizePlan(plan: string[]): string[] {
   return unique.slice(0, 6);
 }
 
-async function runFallbackIteration(runtime: AgentRuntime, state: AgentState, attempt: number, maxIterations: number): Promise<OrchestratedIteration> {
+async function runFallbackIteration(
+  runtime: AgentRuntime,
+  state: AgentState,
+  attempt: number,
+  maxIterations: number,
+  onProgress?: (progress: IterationProgress) => Promise<void> | void
+): Promise<OrchestratedIteration> {
+  await onProgress?.({
+    status: "planning"
+  });
   const planned = await plannerNode({
     ...state,
     status: "planning",
     iteration_count: attempt
   });
+  await onProgress?.({
+    status: "planning",
+    plan: planned.plan
+  });
 
+  await onProgress?.({
+    status: "researching",
+    plan: planned.plan
+  });
   const researched = await executorNode(runtime, {
     ...planned,
     status: "researching",
     iteration_count: attempt
   });
+  await onProgress?.({
+    status: "researching",
+    plan: researched.plan,
+    gathered_info: researched.gathered_info
+  });
 
+  await onProgress?.({
+    status: "critiquing",
+    plan: researched.plan,
+    gathered_info: researched.gathered_info
+  });
   const critique = criticNode(runtime.request, {
     ...researched,
     status: "critiquing",
@@ -178,6 +233,13 @@ async function runFallbackIteration(runtime: AgentRuntime, state: AgentState, at
   });
 
   const shouldWrite = critique.isSufficient || attempt >= maxIterations;
+  if (shouldWrite) {
+    await onProgress?.({
+      status: "writing",
+      plan: researched.plan,
+      gathered_info: researched.gathered_info
+    });
+  }
   const finalReport = shouldWrite ? writerNode(runtime.request, researched).report : undefined;
 
   return {
@@ -197,11 +259,19 @@ export type OrchestratedIteration = {
   finalReport?: string;
 };
 
+export type IterationProgress = {
+  status: AgentState["status"];
+  plan?: AgentState["plan"];
+  gathered_info?: AgentState["gathered_info"];
+  final_report?: AgentState["final_report"];
+};
+
 export async function runOrchestratedIteration(
   runtime: AgentRuntime,
   state: AgentState,
   attempt: number,
-  maxIterations: number
+  maxIterations: number,
+  onProgress?: (progress: IterationProgress) => Promise<void> | void
 ): Promise<OrchestratedIteration> {
   try {
     const plannerStep = createStep({
@@ -209,6 +279,9 @@ export async function runOrchestratedIteration(
       inputSchema: PlannerStepInputSchema,
       outputSchema: PlannerStepOutputSchema,
       execute: async ({ inputData }) => {
+        await onProgress?.({
+          status: "planning"
+        });
         const plannerPrompt = await getManagedPrompt("research-planner", DEFAULT_PLANNER_PROMPT, {
           topic: inputData.topic,
           depth: inputData.depth,
@@ -216,8 +289,13 @@ export async function runOrchestratedIteration(
           existingSources: inputData.previousGatheredInfo.length
         });
 
+        const plan = await generatePlanWithGemini(plannerPrompt);
+        await onProgress?.({
+          status: "planning",
+          plan
+        });
         return {
-          plan: await generatePlanWithGemini(plannerPrompt)
+          plan
         };
       }
     });
@@ -227,6 +305,10 @@ export async function runOrchestratedIteration(
       inputSchema: PlannerStepOutputSchema,
       outputSchema: ExecutorStepOutputSchema,
       execute: async ({ inputData, getInitData }) => {
+        await onProgress?.({
+          status: "researching",
+          plan: inputData.plan
+        });
         const init = getInitData<PlannerStepInput>();
         const nextState = await executorNode(runtime, {
           query: init.topic,
@@ -236,6 +318,11 @@ export async function runOrchestratedIteration(
           status: "researching"
         });
 
+        await onProgress?.({
+          status: "researching",
+          plan: nextState.plan,
+          gathered_info: nextState.gathered_info
+        });
         return {
           plan: nextState.plan,
           gatheredInfo: nextState.gathered_info
@@ -248,6 +335,11 @@ export async function runOrchestratedIteration(
       inputSchema: ExecutorStepOutputSchema,
       outputSchema: CriticStepOutputSchema,
       execute: async ({ inputData, getInitData }) => {
+        await onProgress?.({
+          status: "critiquing",
+          plan: inputData.plan,
+          gathered_info: inputData.gatheredInfo
+        });
         const init = getInitData<PlannerStepInput>();
         const critique = criticNode(runtime.request, {
           query: init.topic,
@@ -279,6 +371,11 @@ export async function runOrchestratedIteration(
           };
         }
 
+        await onProgress?.({
+          status: "writing",
+          plan: inputData.plan,
+          gathered_info: inputData.gatheredInfo
+        });
         const init = getInitData<PlannerStepInput>();
         const evidence = toCompactEvidence({
           query: init.topic,
@@ -312,14 +409,18 @@ export async function runOrchestratedIteration(
       .commit();
 
     const run = await workflow.createRun();
-    const result = await run.start({
-      inputData: {
-        topic: state.query,
-        depth: runtime.request.depth,
-        iteration: attempt,
-        previousGatheredInfo: state.gathered_info
-      }
-    });
+    const result = await withTimeout(
+      run.start({
+        inputData: {
+          topic: state.query,
+          depth: runtime.request.depth,
+          iteration: attempt,
+          previousGatheredInfo: state.gathered_info
+        }
+      }),
+      MASTRA_ITERATION_TIMEOUT_MS,
+      "Mastra iteration"
+    );
 
     if (result.status !== "success") {
       throw new Error(`Mastra workflow finished with non-success status: ${result.status}`);
@@ -336,6 +437,9 @@ export async function runOrchestratedIteration(
     };
   } catch (error) {
     console.warn("Mastra orchestration failed, falling back to deterministic orchestration", error);
-    return runFallbackIteration(runtime, state, attempt, maxIterations);
+    await onProgress?.({
+      status: "planning"
+    });
+    return runFallbackIteration(runtime, state, attempt, maxIterations, onProgress);
   }
 }

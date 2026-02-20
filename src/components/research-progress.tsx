@@ -4,7 +4,7 @@ import useSWR from "swr";
 import type { ResearchJobStatusResponse } from "@/lib/contracts/api";
 
 const fetcher = async (url: string): Promise<ResearchJobStatusResponse> => {
-  const res = await fetch(url);
+  const res = await fetch(url, { cache: "no-store" });
   if (!res.ok) {
     throw new Error(`Failed to load job status (${res.status})`);
   }

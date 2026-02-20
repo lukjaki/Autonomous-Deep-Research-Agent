@@ -58,10 +58,13 @@ If prompts are missing in Langfuse, local fallback templates are used.
 
 - `GEMINI_MODEL` (default: `gemini-2.5-flash`)
 - `GEMINI_MODEL_FALLBACKS` (comma-separated fallback models)
+- `LLM_CALL_TIMEOUT_MS` (timeout per LLM call, default `25000`)
+- `MASTRA_ITERATION_TIMEOUT_MS` (timeout per orchestration iteration, default `90000`)
 - `LANGFUSE_BASE_URL` (default: `https://cloud.langfuse.com`)
 - `LANGFUSE_PROMPT_LABEL` (default: `production`)
 - `TRIGGER_SECRET_KEY` (for Trigger.dev v3 background execution)
 - `TRIGGER_API_KEY` (legacy alias, automatically mapped to `TRIGGER_SECRET_KEY`)
+- `RESEARCH_JOB_STORE_PATH` (shared job state file for Next + Trigger, default `/tmp/autonomous-research-agent-jobs.json`)
 - Tool/delivery providers:
   - `TAVILY_API_KEY`
   - `EXA_API_KEY`

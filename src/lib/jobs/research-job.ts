@@ -1,9 +1,11 @@
 import { createRuntime, runResearchWorkflow } from "@/lib/agent/workflow";
 import { ResearchTaskPayloadSchema, type ResearchRequest } from "@/lib/contracts/research";
+import { ensureJob } from "@/lib/store/job-store";
 import { createPersistenceAdapter } from "@/lib/store/persistence";
 import { createToolset } from "@/lib/tools";
 
 export async function runResearchJob(jobId: string, request: ResearchRequest): Promise<void> {
+  ensureJob(jobId, request);
   const runtime = createRuntime(jobId, request, {
     tools: createToolset(),
     persistence: createPersistenceAdapter()
