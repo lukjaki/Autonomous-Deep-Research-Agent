@@ -15,6 +15,15 @@ export type SendReportTool = (params: {
   topic: string;
 }) => Promise<void>;
 
+export type ToolLogEntry = {
+  scope: "tool" | "provider";
+  level: "debug" | "info" | "warn" | "error";
+  message: string;
+  metadata?: Record<string, unknown>;
+};
+
+export type ToolLogger = (entry: ToolLogEntry) => Promise<void> | void;
+
 export type Toolset = {
   webSearch: WebSearchTool;
   scrapeUrl: ScrapeUrlTool;

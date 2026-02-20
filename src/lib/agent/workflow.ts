@@ -4,6 +4,7 @@ import { initializeState } from "@/lib/agent/nodes";
 import type { AgentState, ResearchRequest } from "@/lib/contracts/research";
 import { runDeterministicReportChecks } from "@/lib/evals/report-eval";
 import { finalizeTrace, initializeTrace, scoreTrace, traceEvent } from "@/lib/observability/tracing";
+import { appendJobLog } from "@/lib/store/job-store";
 import type { AgentRuntime } from "@/lib/tools/types";
 
 export type WorkflowResult = {
@@ -15,8 +16,33 @@ export async function runResearchWorkflow(runtime: AgentRuntime): Promise<Workfl
   const { request, jobId, persistence } = runtime;
   const profile = getDepthProfile(request.depth);
   let state = initializeState(request);
+  let lastStatus: AgentState["status"] = state.status;
+
+  const log = async (
+    entry: {
+      scope: "system" | "workflow" | "llm" | "tool" | "provider";
+      level: "debug" | "info" | "warn" | "error";
+      message: string;
+      metadata?: Record<string, unknown>;
+    }
+  ) => {
+    try {
+      appendJobLog(jobId, entry);
+    } catch (error) {
+      console.warn("Failed appending job log", error);
+    }
+  };
 
   try {
+    await log({
+      scope: "system",
+      level: "info",
+      message: "Research workflow started",
+      metadata: {
+        topic: request.topic,
+        depth: request.depth
+      }
+    });
     await initializeTrace(jobId, request);
     await persistence.persist(jobId, state);
 
@@ -40,7 +66,21 @@ export async function runResearchWorkflow(runtime: AgentRuntime): Promise<Workfl
           ...progress,
           iteration_count: attempt
         };
+        if (progress.status !== lastStatus) {
+          lastStatus = progress.status;
+          await log({
+            scope: "workflow",
+            level: "info",
+            message: `Status changed to ${progress.status}`,
+            metadata: {
+              attempt: attempt + 1,
+              sourceCount: state.gathered_info.length
+            }
+          });
+        }
         await persistence.persist(jobId, state);
+      }, async (entry) => {
+        await log(entry);
       });
 
       state = {
@@ -129,6 +169,15 @@ export async function runResearchWorkflow(runtime: AgentRuntime): Promise<Workfl
           attempts: attempt + 1,
           sourceCount: state.gathered_info.length
         });
+        await log({
+          scope: "system",
+          level: "info",
+          message: "Research workflow completed",
+          metadata: {
+            attempts: attempt + 1,
+            sourceCount: state.gathered_info.length
+          }
+        });
 
         return {
           state,
@@ -138,6 +187,12 @@ export async function runResearchWorkflow(runtime: AgentRuntime): Promise<Workfl
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown workflow failure";
+    await log({
+      scope: "system",
+      level: "error",
+      message: "Research workflow failed",
+      metadata: { error: message }
+    });
     const failedState: AgentState = {
       ...state,
       status: "failed"
@@ -151,6 +206,12 @@ export async function runResearchWorkflow(runtime: AgentRuntime): Promise<Workfl
   }
 
   const fallbackError = new Error("Workflow exited unexpectedly");
+  await log({
+    scope: "system",
+    level: "error",
+    message: "Research workflow exited unexpectedly",
+    metadata: { error: fallbackError.message }
+  });
   await persistence.fail(jobId, { ...state, status: "failed" }, fallbackError.message);
   await finalizeTrace(jobId, {
     status: "failed",

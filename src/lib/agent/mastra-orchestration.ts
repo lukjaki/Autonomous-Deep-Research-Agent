@@ -114,11 +114,26 @@ function isModelUnavailableError(error: unknown): boolean {
   );
 }
 
-async function generatePlanWithGemini(prompt: string): Promise<string[]> {
+async function generatePlanWithGemini(
+  prompt: string,
+  onLog?: (entry: OrchestrationLog) => Promise<void> | void
+): Promise<string[]> {
   const candidates = getGeminiModelCandidates();
+  await onLog?.({
+    scope: "llm",
+    level: "info",
+    message: "Planner model candidates resolved",
+    metadata: { candidates }
+  });
   let lastError: unknown;
 
   for (const modelName of candidates) {
+    await onLog?.({
+      scope: "llm",
+      level: "debug",
+      message: "Planner requesting model",
+      metadata: { model: modelName }
+    });
     try {
       const { object } = await withTimeout(
         generateObject({
@@ -129,13 +144,31 @@ async function generatePlanWithGemini(prompt: string): Promise<string[]> {
         LLM_CALL_TIMEOUT_MS,
         `Gemini planner (${modelName})`
       );
+      await onLog?.({
+        scope: "llm",
+        level: "info",
+        message: "Planner model call succeeded",
+        metadata: { model: modelName, planLength: object.plan.length }
+      });
       return sanitizePlan(object.plan);
     } catch (error) {
       lastError = error;
       const message = error instanceof Error ? error.message : String(error);
       if (!isModelUnavailableError(error)) {
+        await onLog?.({
+          scope: "llm",
+          level: "error",
+          message: "Planner model call failed",
+          metadata: { model: modelName, error: message }
+        });
         throw error;
       }
+      await onLog?.({
+        scope: "llm",
+        level: "warn",
+        message: "Planner model unavailable, trying fallback",
+        metadata: { model: modelName, error: message }
+      });
       console.warn(`Gemini model "${modelName}" unavailable for planner, trying next model: ${message}`);
     }
   }
@@ -143,11 +176,26 @@ async function generatePlanWithGemini(prompt: string): Promise<string[]> {
   throw lastError instanceof Error ? lastError : new Error("Failed to generate plan with all configured Gemini models");
 }
 
-async function generateReportWithGemini(prompt: string): Promise<string> {
+async function generateReportWithGemini(
+  prompt: string,
+  onLog?: (entry: OrchestrationLog) => Promise<void> | void
+): Promise<string> {
   const candidates = getGeminiModelCandidates();
+  await onLog?.({
+    scope: "llm",
+    level: "info",
+    message: "Writer model candidates resolved",
+    metadata: { candidates }
+  });
   let lastError: unknown;
 
   for (const modelName of candidates) {
+    await onLog?.({
+      scope: "llm",
+      level: "debug",
+      message: "Writer requesting model",
+      metadata: { model: modelName }
+    });
     try {
       const { text } = await withTimeout(
         generateText({
@@ -157,13 +205,31 @@ async function generateReportWithGemini(prompt: string): Promise<string> {
         LLM_CALL_TIMEOUT_MS,
         `Gemini writer (${modelName})`
       );
+      await onLog?.({
+        scope: "llm",
+        level: "info",
+        message: "Writer model call succeeded",
+        metadata: { model: modelName, reportLength: text.length }
+      });
       return text.trim();
     } catch (error) {
       lastError = error;
       const message = error instanceof Error ? error.message : String(error);
       if (!isModelUnavailableError(error)) {
+        await onLog?.({
+          scope: "llm",
+          level: "error",
+          message: "Writer model call failed",
+          metadata: { model: modelName, error: message }
+        });
         throw error;
       }
+      await onLog?.({
+        scope: "llm",
+        level: "warn",
+        message: "Writer model unavailable, trying fallback",
+        metadata: { model: modelName, error: message }
+      });
       console.warn(`Gemini model "${modelName}" unavailable for writer, trying next model: ${message}`);
     }
   }
@@ -191,8 +257,15 @@ async function runFallbackIteration(
   state: AgentState,
   attempt: number,
   maxIterations: number,
-  onProgress?: (progress: IterationProgress) => Promise<void> | void
+  onProgress?: (progress: IterationProgress) => Promise<void> | void,
+  onLog?: (entry: OrchestrationLog) => Promise<void> | void
 ): Promise<OrchestratedIteration> {
+  await onLog?.({
+    scope: "workflow",
+    level: "warn",
+    message: "Using deterministic fallback iteration",
+    metadata: { attempt: attempt + 1, maxIterations: maxIterations + 1 }
+  });
   await onProgress?.({
     status: "planning"
   });
@@ -266,14 +339,28 @@ export type IterationProgress = {
   final_report?: AgentState["final_report"];
 };
 
+export type OrchestrationLog = {
+  scope: "workflow" | "llm" | "tool" | "provider";
+  level: "debug" | "info" | "warn" | "error";
+  message: string;
+  metadata?: Record<string, unknown>;
+};
+
 export async function runOrchestratedIteration(
   runtime: AgentRuntime,
   state: AgentState,
   attempt: number,
   maxIterations: number,
-  onProgress?: (progress: IterationProgress) => Promise<void> | void
+  onProgress?: (progress: IterationProgress) => Promise<void> | void,
+  onLog?: (entry: OrchestrationLog) => Promise<void> | void
 ): Promise<OrchestratedIteration> {
   try {
+    await onLog?.({
+      scope: "workflow",
+      level: "info",
+      message: "Starting Mastra iteration",
+      metadata: { attempt: attempt + 1, maxIterations: maxIterations + 1 }
+    });
     const plannerStep = createStep({
       id: "planner",
       inputSchema: PlannerStepInputSchema,
@@ -289,7 +376,7 @@ export async function runOrchestratedIteration(
           existingSources: inputData.previousGatheredInfo.length
         });
 
-        const plan = await generatePlanWithGemini(plannerPrompt);
+        const plan = await generatePlanWithGemini(plannerPrompt, onLog);
         await onProgress?.({
           status: "planning",
           plan
@@ -392,7 +479,7 @@ export async function runOrchestratedIteration(
           plan: inputData.plan,
           gatheredInfo: inputData.gatheredInfo,
           critique: inputData.critique,
-          finalReport: await generateReportWithGemini(writerPrompt)
+          finalReport: await generateReportWithGemini(writerPrompt, onLog)
         };
       }
     });
@@ -423,6 +510,12 @@ export async function runOrchestratedIteration(
     );
 
     if (result.status !== "success") {
+      await onLog?.({
+        scope: "workflow",
+        level: "error",
+        message: "Mastra workflow returned non-success status",
+        metadata: { status: result.status }
+      });
       throw new Error(`Mastra workflow finished with non-success status: ${result.status}`);
     }
 
@@ -436,10 +529,16 @@ export async function runOrchestratedIteration(
       finalReport: output.finalReport
     };
   } catch (error) {
+    await onLog?.({
+      scope: "workflow",
+      level: "warn",
+      message: "Mastra orchestration failed, switching to deterministic fallback",
+      metadata: { error: error instanceof Error ? error.message : String(error) }
+    });
     console.warn("Mastra orchestration failed, falling back to deterministic orchestration", error);
     await onProgress?.({
       status: "planning"
     });
-    return runFallbackIteration(runtime, state, attempt, maxIterations, onProgress);
+    return runFallbackIteration(runtime, state, attempt, maxIterations, onProgress, onLog);
   }
 }

@@ -38,13 +38,26 @@ export const AgentStateSchema = z.object({
   final_report: z.string().optional()
 });
 
+export const JobLogLevelSchema = z.enum(["debug", "info", "warn", "error"]);
+export const JobLogScopeSchema = z.enum(["system", "workflow", "llm", "tool", "provider"]);
+
+export const JobLogEntrySchema = z.object({
+  id: z.string(),
+  timestamp: z.string(),
+  scope: JobLogScopeSchema,
+  level: JobLogLevelSchema,
+  message: z.string(),
+  metadata: z.record(z.unknown()).optional()
+});
+
 export const JobRecordSchema = z.object({
   id: z.string(),
   request: ResearchRequestSchema,
   state: AgentStateSchema,
   createdAt: z.string(),
   updatedAt: z.string(),
-  error: z.string().optional()
+  error: z.string().optional(),
+  logs: z.array(JobLogEntrySchema).default([])
 });
 
 export const ResearchTaskPayloadSchema = z.object({
@@ -56,5 +69,8 @@ export type ResearchRequest = z.infer<typeof ResearchRequestSchema>;
 export type AgentState = z.infer<typeof AgentStateSchema>;
 export type AgentStatus = z.infer<typeof AgentStatusSchema>;
 export type GatheredInfo = z.infer<typeof GatheredInfoSchema>;
+export type JobLogEntry = z.infer<typeof JobLogEntrySchema>;
+export type JobLogScope = z.infer<typeof JobLogScopeSchema>;
+export type JobLogLevel = z.infer<typeof JobLogLevelSchema>;
 export type JobRecord = z.infer<typeof JobRecordSchema>;
 export type ResearchTaskPayload = z.infer<typeof ResearchTaskPayloadSchema>;

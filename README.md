@@ -22,6 +22,7 @@ Behavior:
 3. Critic evaluates coverage/relevance thresholds.
 4. Writer generates final markdown report when quality is sufficient or max iterations are reached.
 5. Final deterministic checks run and are scored into Langfuse.
+6. UI side drawer shows per-job logs (workflow, LLM, tools/providers) from `/api/research/:jobId/logs`.
 
 ## Langfuse usage
 

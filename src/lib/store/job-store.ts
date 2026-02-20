@@ -1,7 +1,7 @@
 import { randomUUID } from "crypto";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "fs";
 import { dirname } from "path";
-import type { AgentState, JobRecord, ResearchRequest } from "@/lib/contracts/research";
+import type { AgentState, JobLogEntry, JobLogLevel, JobLogScope, JobRecord, ResearchRequest } from "@/lib/contracts/research";
 
 type JobMap = Map<string, JobRecord>;
 
@@ -27,15 +27,23 @@ function buildJobRecord(id: string, request: ResearchRequest): JobRecord {
     request,
     state: createInitialState(request),
     createdAt: nowIso(),
-    updatedAt: nowIso()
+    updatedAt: nowIso(),
+    logs: []
+  };
+}
+
+function normalizeJobRecord(job: JobRecord | (Omit<JobRecord, "logs"> & { logs?: JobLogEntry[] })): JobRecord {
+  return {
+    ...job,
+    logs: job.logs ?? []
   };
 }
 
 function readStoreFile(): JobMap {
   try {
     const raw = readFileSync(STORE_PATH, "utf8");
-    const parsed = JSON.parse(raw) as JobRecord[];
-    return new Map(parsed.map((job) => [job.id, job]));
+    const parsed = JSON.parse(raw) as Array<JobRecord | (Omit<JobRecord, "logs"> & { logs?: JobLogEntry[] })>;
+    return new Map(parsed.map((job) => [job.id, normalizeJobRecord(job)]));
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (message.includes("ENOENT")) {
@@ -93,7 +101,8 @@ export function ensureJob(jobId: string, request: ResearchRequest): JobRecord {
 }
 
 export function getJob(jobId: string): JobRecord | undefined {
-  return readStoreFile().get(jobId);
+  const job = readStoreFile().get(jobId);
+  return job ? normalizeJobRecord(job) : undefined;
 }
 
 export function updateJobState(jobId: string, state: AgentState): JobRecord {
@@ -146,5 +155,55 @@ export function markJobFailed(jobId: string, state: AgentState, error: string): 
 }
 
 export function listJobs(): JobRecord[] {
-  return [...readStoreFile().values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return [...readStoreFile().values()]
+    .map((job) => normalizeJobRecord(job))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export function listJobLogs(jobId: string): JobLogEntry[] {
+  const job = getJob(jobId);
+  if (!job) return [];
+  return job.logs.slice().sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+}
+
+export function appendJobLog(
+  jobId: string,
+  input: {
+    scope: JobLogScope;
+    level: JobLogLevel;
+    message: string;
+    metadata?: Record<string, unknown>;
+  }
+): JobLogEntry {
+  let created: JobLogEntry | undefined;
+
+  mutateStore((jobs) => {
+    const existing = jobs.get(jobId);
+    if (!existing) {
+      throw new Error(`Job ${jobId} was not found`);
+    }
+
+    created = {
+      id: randomUUID(),
+      timestamp: nowIso(),
+      scope: input.scope,
+      level: input.level,
+      message: input.message,
+      metadata: input.metadata
+    };
+
+    const normalized = normalizeJobRecord(existing);
+    const nextLogs = [...normalized.logs, created].slice(-500);
+    jobs.set(jobId, {
+      ...normalized,
+      logs: nextLogs,
+      updatedAt: nowIso()
+    });
+  });
+
+  if (!created) {
+    throw new Error(`Failed appending log for job ${jobId}`);
+  }
+
+  return created;
 }

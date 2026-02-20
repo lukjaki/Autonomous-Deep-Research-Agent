@@ -1,5 +1,5 @@
 import { mockScrapeUrl, mockSendReport, mockWebSearch } from "@/lib/tools/mock";
-import type { ScrapeUrlTool, SearchResult, SendReportTool, Toolset, WebSearchTool } from "@/lib/tools/types";
+import type { ScrapeUrlTool, SearchResult, SendReportTool, ToolLogger, Toolset, WebSearchTool } from "@/lib/tools/types";
 
 type TavilySearchResponse = {
   results?: Array<{
@@ -27,6 +27,7 @@ type ProviderConfig = {
   firecrawlApiKey?: string;
   resendApiKey?: string;
   resendFrom?: string;
+  logger?: ToolLogger;
 };
 
 const DEFAULT_TIMEOUT_MS = 20_000;
@@ -86,7 +87,17 @@ function mapTavilyResult(result: NonNullable<TavilySearchResponse["results"]>[nu
 }
 
 function createTavilySearchTool(tavilyApiKey: string): WebSearchTool {
+  return createTavilySearchToolWithLogger(tavilyApiKey);
+}
+
+function createTavilySearchToolWithLogger(tavilyApiKey: string, logger?: ToolLogger): WebSearchTool {
   return async (query: string): Promise<SearchResult[]> => {
+    await logger?.({
+      scope: "tool",
+      level: "debug",
+      message: "Starting Tavily web search",
+      metadata: { query }
+    });
     try {
       const response = await postJson<TavilySearchResponse>(
         "https://api.tavily.com/search",
@@ -106,8 +117,20 @@ function createTavilySearchTool(tavilyApiKey: string): WebSearchTool {
       if (mapped.length === 0) {
         throw new Error("No Tavily search results returned");
       }
+      await logger?.({
+        scope: "tool",
+        level: "info",
+        message: "Tavily web search completed",
+        metadata: { query, resultCount: mapped.length }
+      });
       return mapped;
     } catch (error) {
+      await logger?.({
+        scope: "tool",
+        level: "warn",
+        message: "Tavily search failed, using mock fallback",
+        metadata: { query, error: errorMessage(error) }
+      });
       console.warn("Tavily search failed, falling back to mock search", error);
       return mockWebSearch(query);
     }
@@ -115,7 +138,17 @@ function createTavilySearchTool(tavilyApiKey: string): WebSearchTool {
 }
 
 function createFirecrawlScrapeTool(firecrawlApiKey: string): ScrapeUrlTool {
+  return createFirecrawlScrapeToolWithLogger(firecrawlApiKey);
+}
+
+function createFirecrawlScrapeToolWithLogger(firecrawlApiKey: string, logger?: ToolLogger): ScrapeUrlTool {
   return async (url: string): Promise<string> => {
+    await logger?.({
+      scope: "tool",
+      level: "debug",
+      message: "Starting Firecrawl scrape",
+      metadata: { url }
+    });
     try {
       const response = await postJson<FirecrawlScrapeResponse>(
         "https://api.firecrawl.dev/v1/scrape",
@@ -134,12 +167,30 @@ function createFirecrawlScrapeTool(firecrawlApiKey: string): ScrapeUrlTool {
       if (!markdown || markdown.trim().length === 0) {
         throw new Error("No markdown content returned");
       }
+      await logger?.({
+        scope: "tool",
+        level: "info",
+        message: "Firecrawl scrape completed",
+        metadata: { url, contentLength: markdown.length }
+      });
       return markdown;
     } catch (error) {
       const message = errorMessage(error);
       if (message.toLowerCase().includes("do not support this site")) {
+        await logger?.({
+          scope: "tool",
+          level: "warn",
+          message: "Firecrawl does not support URL, using mock fallback",
+          metadata: { url, error: message }
+        });
         console.warn(`Firecrawl does not support this URL. Using mock scrape fallback for ${url}.`);
       } else {
+        await logger?.({
+          scope: "tool",
+          level: "warn",
+          message: "Firecrawl scrape failed, using mock fallback",
+          metadata: { url, error: message }
+        });
         console.warn(`Firecrawl scrape failed, falling back to mock scrape: ${message}`);
       }
       return mockScrapeUrl(url);
@@ -201,6 +252,12 @@ function createSendReportTool(config: ProviderConfig): SendReportTool {
   return async ({ email, webhookUrl, report, topic }) => {
     if (email && config.resendApiKey) {
       try {
+        await config.logger?.({
+          scope: "tool",
+          level: "debug",
+          message: "Sending report email via Resend",
+          metadata: { email, topic }
+        });
         await sendEmailWithResend({
           apiKey: config.resendApiKey,
           from: config.resendFrom || DEFAULT_RESEND_FROM,
@@ -212,6 +269,12 @@ function createSendReportTool(config: ProviderConfig): SendReportTool {
         if (config.resendFrom && isUnverifiedDomainError(error)) {
           try {
             console.warn("Configured RESEND_FROM domain is not verified. Retrying with onboarding sender.");
+            await config.logger?.({
+              scope: "provider",
+              level: "warn",
+              message: "Resend sender domain unverified, retrying with onboarding sender",
+              metadata: { configuredFrom: config.resendFrom }
+            });
             await sendEmailWithResend({
               apiKey: config.resendApiKey,
               from: DEFAULT_RESEND_FROM,
@@ -220,38 +283,83 @@ function createSendReportTool(config: ProviderConfig): SendReportTool {
               report
             });
           } catch (retryError) {
+            await config.logger?.({
+              scope: "tool",
+              level: "warn",
+              message: "Resend delivery failed after retry, using mock sender",
+              metadata: { error: errorMessage(retryError) }
+            });
             console.warn(`Resend delivery failed after retry, using mock sender: ${errorMessage(retryError)}`);
             await mockSendReport({ email, webhookUrl: undefined, report, topic });
           }
         } else {
+          await config.logger?.({
+            scope: "tool",
+            level: "warn",
+            message: "Resend delivery failed, using mock sender",
+            metadata: { error: errorMessage(error) }
+          });
           console.warn(`Resend delivery failed, using mock sender: ${errorMessage(error)}`);
           await mockSendReport({ email, webhookUrl: undefined, report, topic });
         }
       }
     } else if (email) {
+      await config.logger?.({
+        scope: "tool",
+        level: "warn",
+        message: "Email requested but RESEND_API_KEY is not configured"
+      });
       console.warn("Email requested but RESEND_API_KEY is not configured. Skipping email delivery.");
     }
 
     if (webhookUrl) {
       try {
+        await config.logger?.({
+          scope: "tool",
+          level: "debug",
+          message: "Sending report webhook",
+          metadata: { webhookUrl }
+        });
         await sendWebhook(webhookUrl, {
           topic,
           report,
           deliveredAt: new Date().toISOString(),
           provider: "research-agent"
         });
+        await config.logger?.({
+          scope: "tool",
+          level: "info",
+          message: "Report webhook delivered",
+          metadata: { webhookUrl }
+        });
       } catch (error) {
+        await config.logger?.({
+          scope: "tool",
+          level: "warn",
+          message: "Webhook delivery failed, using mock sender",
+          metadata: { webhookUrl, error: errorMessage(error) }
+        });
         console.warn(`Webhook delivery failed, using mock sender: ${errorMessage(error)}`);
         await mockSendReport({ email: undefined, webhookUrl, report, topic });
       }
     }
+
+    await config.logger?.({
+      scope: "tool",
+      level: "info",
+      message: "Report delivery stage finished",
+      metadata: {
+        emailRequested: Boolean(email),
+        webhookRequested: Boolean(webhookUrl)
+      }
+    });
   };
 }
 
 export function createProviderToolset(config: ProviderConfig): Toolset {
   return {
-    webSearch: config.tavilyApiKey ? createTavilySearchTool(config.tavilyApiKey) : mockWebSearch,
-    scrapeUrl: config.firecrawlApiKey ? createFirecrawlScrapeTool(config.firecrawlApiKey) : mockScrapeUrl,
+    webSearch: config.tavilyApiKey ? createTavilySearchToolWithLogger(config.tavilyApiKey, config.logger) : mockWebSearch,
+    scrapeUrl: config.firecrawlApiKey ? createFirecrawlScrapeToolWithLogger(config.firecrawlApiKey, config.logger) : mockScrapeUrl,
     sendReport: createSendReportTool(config)
   };
 }

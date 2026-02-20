@@ -62,6 +62,10 @@ button:disabled {
   cursor: not-allowed;
 }
 
+.logs-trigger {
+  margin: 0.35rem 0 0.9rem;
+}
+
 .muted {
   color: #5f6f83;
 }
@@ -73,6 +77,90 @@ button:disabled {
   border: 1px solid #d2e1f1;
   border-radius: 8px;
   padding: 1rem;
+}
+
+.logs-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: min(540px, 100vw);
+  height: 100vh;
+  background: #fbfdff;
+  border-left: 1px solid #d2e1f1;
+  padding: 1rem;
+  box-shadow: -16px 0 40px rgba(10, 30, 55, 0.12);
+  z-index: 40;
+  overflow: auto;
+}
+
+.logs-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.logs-drawer-header h4 {
+  margin: 0;
+}
+
+.logs-list {
+  display: grid;
+  gap: 0.65rem;
+  margin-top: 0.75rem;
+}
+
+.log-entry {
+  border: 1px solid #d2e1f1;
+  border-radius: 8px;
+  background: #fff;
+  padding: 0.65rem 0.75rem;
+}
+
+.log-topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.2rem;
+}
+
+.log-scope {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.72rem;
+  color: #3d5c7d;
+}
+
+.log-time {
+  font-size: 0.78rem;
+  color: #6a7e95;
+}
+
+.log-message {
+  margin: 0.1rem 0 0;
+  font-size: 0.92rem;
+}
+
+.log-metadata {
+  margin: 0.45rem 0 0;
+  white-space: pre-wrap;
+  background: #f4f8fc;
+  border: 1px solid #d9e7f5;
+  border-radius: 6px;
+  padding: 0.45rem;
+  font-size: 0.78rem;
+  color: #1d3c5d;
+}
+
+.log-warn {
+  border-color: #e3d398;
+  background: #fffdf3;
+}
+
+.log-error {
+  border-color: #e3b1b1;
+  background: #fff5f5;
 }
 
 @media (max-width: 720px) {
