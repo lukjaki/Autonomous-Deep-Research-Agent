@@ -82,140 +82,128 @@ export function LiquidGlassLanding() {
       alignItems: 'center', 
       justifyContent: 'center',
       padding: '2rem',
-      position: 'relative',
-      overflow: 'hidden'
+      position: 'relative'
     }}>
-      {/* Animated background elements */}
-      <div style={{
-        position: 'absolute',
-        top: '10%',
-        left: '10%',
-        width: '300px',
-        height: '300px',
-        background: 'radial-gradient(circle, rgba(96, 165, 250, 0.15), transparent 70%)',
-        borderRadius: '50%',
-        filter: 'blur(60px)',
-        animation: 'float 8s ease-in-out infinite',
-        pointerEvents: 'none'
-      }} />
-      <div style={{
-        position: 'absolute',
-        bottom: '15%',
-        right: '15%',
-        width: '250px',
-        height: '250px',
-        background: 'radial-gradient(circle, rgba(129, 140, 248, 0.15), transparent 70%)',
-        borderRadius: '50%',
-        filter: 'blur(60px)',
-        animation: 'float 10s ease-in-out infinite',
-        animationDelay: '2s',
-        pointerEvents: 'none'
-      }} />
 
-      {/* Main bubble container */}
+      {/* Main container */}
       <div
         ref={bubbleRef}
-        onClick={handleBubbleClick}
         style={{
           position: bubbleState === "floating" ? 'relative' : 'fixed',
           top: bubbleState === "floating" ? 'auto' : '50%',
           left: bubbleState === "floating" ? 'auto' : '50%',
           transform: bubbleState === "floating" 
             ? 'none' 
-            : bubbleState === "expanding"
-            ? 'translate(-50%, -50%) scale(1.2)'
-            : 'translate(-50%, -50%) scale(1)',
+            : 'translate(-50%, -50%)',
           width: bubbleState === "floating" 
-            ? '320px' 
-            : bubbleState === "expanding"
-            ? '380px'
+            ? 'auto' 
             : bubbleState === "form"
             ? 'min(600px, 90vw)'
-            : '420px',
-          height: bubbleState === "floating" 
-            ? '320px' 
-            : bubbleState === "expanding"
-            ? '380px'
-            : 'auto',
-          minHeight: bubbleState === "form" ? '400px' : bubbleState === "researching" ? '220px' : 'auto',
-          background: bubbleState === "floating" || bubbleState === "expanding"
-            ? 'radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.25), transparent 40%), radial-gradient(circle at 70% 70%, rgba(74, 158, 255, 0.15), transparent 60%), linear-gradient(145deg, #363b4e, #2d3142)'
-            : 'linear-gradient(145deg, #2d3142, #252938)',
-          border: bubbleState === "floating" || bubbleState === "expanding" 
-            ? '2px solid rgba(0, 0, 0, 0.4)' 
-            : '1px solid rgba(0, 0, 0, 0.4)',
-          borderRadius: bubbleState === "floating" || bubbleState === "expanding" ? '50%' : '24px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          cursor: bubbleState === "floating" ? 'pointer' : 'default',
-          transition: 'all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1)',
-          padding: bubbleState === "form" ? '2.5rem' : bubbleState === "researching" ? '2rem' : '2rem',
+            : '450px',
           zIndex: 10,
-          boxShadow: bubbleState === "floating" || bubbleState === "expanding"
-            ? 'inset -8px -8px 20px rgba(0, 0, 0, 0.4), inset 8px 8px 20px rgba(255, 255, 255, 0.05), 0 20px 40px rgba(0, 0, 0, 0.5), 0 10px 20px rgba(74, 158, 255, 0.2), 0 0 60px rgba(74, 158, 255, 0.15)'
-            : 'inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 8px 16px rgba(0, 0, 0, 0.5), 0 16px 32px rgba(0, 0, 0, 0.8)',
         }}
-        className={bubbleState === "floating" ? "floating-bubble" : ""}
       >
-        {bubbleState === "floating" && (
-          <div style={{ textAlign: 'center', userSelect: 'none', padding: '1rem' }}>
+      {bubbleState === "floating" && (
+        <button
+          onClick={handleBubbleClick}
+          style={{
+            padding: '1.25rem 2.5rem',
+            fontSize: '1.1rem',
+            borderRadius: '60px',
+            background: 'linear-gradient(180deg, #5c9fe6, #4a90e2)',
+            color: '#ffffff',
+            border: '1px solid rgba(0, 0, 0, 0.2)',
+            cursor: 'pointer',
+            fontWeight: '600',
+            textShadow: '0 1px 1px rgba(0, 0, 0, 0.2)',
+            boxShadow: 
+              'inset 0 1px 0 rgba(255, 255, 255, 0.4), ' +
+              '0 2px 6px rgba(0, 0, 0, 0.15), ' +
+              '0 4px 12px rgba(74, 144, 226, 0.3)',
+            transition: 'all 0.2s ease',
+            animation: 'pulse 3s ease-in-out infinite'
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.transform = 'translateY(-2px)';
+            e.currentTarget.style.boxShadow = 
+              'inset 0 1px 0 rgba(255, 255, 255, 0.5), ' +
+              '0 4px 8px rgba(0, 0, 0, 0.2), ' +
+              '0 6px 16px rgba(74, 144, 226, 0.4)';
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.transform = 'translateY(0)';
+            e.currentTarget.style.boxShadow = 
+              'inset 0 1px 0 rgba(255, 255, 255, 0.4), ' +
+              '0 2px 6px rgba(0, 0, 0, 0.15), ' +
+              '0 4px 12px rgba(74, 144, 226, 0.3)';
+          }}
+        >
+          {'What do you want to research today?'}
+        </button>
+      )}
+      
+      {bubbleState === "expanding" && (
+        <div style={{
+          background: '#ffffff',
+          border: '1px solid rgba(0, 0, 0, 0.12)',
+          borderRadius: '16px',
+          padding: '3rem',
+          boxShadow: 
+            'inset 0 1px 0 rgba(255, 255, 255, 0.9), ' +
+            '0 4px 12px rgba(0, 0, 0, 0.15), ' +
+            '0 12px 32px rgba(0, 0, 0, 0.2)',
+          textAlign: 'center'
+        }}>
+          <div style={{
+            width: '40px',
+            height: '40px',
+            border: '3px solid rgba(74, 144, 226, 0.2)',
+            borderTop: '3px solid #4a90e2',
+            borderRadius: '50%',
+            animation: 'spin 1s linear infinite',
+            margin: '0 auto'
+          }} />
+          <style>{`
+            @keyframes spin {
+              to { transform: rotate(360deg); }
+            }
+          `}</style>
+        </div>
+      )}
+      
+      {bubbleState === "form" && (
+        <div style={{
+          background: '#ffffff',
+          border: '1px solid rgba(0, 0, 0, 0.12)',
+          borderRadius: '16px',
+          padding: '2.5rem',
+          boxShadow: 
+            'inset 0 1px 0 rgba(255, 255, 255, 0.9), ' +
+            '0 4px 12px rgba(0, 0, 0, 0.15), ' +
+            '0 12px 32px rgba(0, 0, 0, 0.2)'
+        }}
+      >
             <h2 style={{ 
-              fontSize: '1.6rem', 
-              fontWeight: '700', 
-              margin: '0',
-              lineHeight: '1.4',
-              color: '#e8e9ed',
-              textShadow: '0 2px 4px rgba(0, 0, 0, 0.5), 0 0 20px rgba(74, 158, 255, 0.3)',
-              letterSpacing: '-0.01em'
-            }}>
-              {'What do you want to research today?'}
-            </h2>
-          </div>
-        )}
-
-        {bubbleState === "expanding" && (
-          <div style={{ textAlign: 'center' }}>
-            <div style={{
-              width: '40px',
-              height: '40px',
-              border: '3px solid rgba(96, 165, 250, 0.3)',
-              borderTop: '3px solid #60a5fa',
-              borderRadius: '50%',
-              animation: 'spin 1s linear infinite'
-            }} />
-            <style>{`
-              @keyframes spin {
-                to { transform: rotate(360deg); }
-              }
-            `}</style>
-          </div>
-        )}
-
-        {bubbleState === "form" && (
-          <div style={{ width: '100%' }}>
-            <h2 style={{ 
-              fontSize: '2rem', 
+              fontSize: '1.75rem', 
               fontWeight: '700', 
               margin: '0 0 0.5rem 0',
-              color: '#e8e9ed',
-              textShadow: '0 2px 4px rgba(0, 0, 0, 0.5), 0 1px 0 rgba(255, 255, 255, 0.1)',
-              letterSpacing: '-0.02em'
+              color: '#1a1d24',
+              letterSpacing: '-0.01em'
             }}>
               {'Start Your Research'}
             </h2>
-            <p style={{ color: 'var(--text-secondary)', marginBottom: '2rem', fontSize: '0.95rem' }}>
+            <p style={{ color: '#4a5568', marginBottom: '2rem', fontSize: '0.95rem' }}>
               {'Enter your research topic and let our AI agents gather comprehensive insights'}
             </p>
             
-            <form onSubmit={onSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <form onSubmit={onSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
               <div>
                 <label htmlFor="topic" style={{ 
                   display: 'block', 
                   marginBottom: '0.5rem',
                   fontSize: '0.875rem',
-                  fontWeight: '500',
-                  color: 'var(--text-secondary)'
+                  fontWeight: '600',
+                  color: '#1a1d24'
                 }}>
                   {'Research Topic'}
                 </label>
@@ -240,8 +228,8 @@ export function LiquidGlassLanding() {
                     display: 'block', 
                     marginBottom: '0.5rem',
                     fontSize: '0.875rem',
-                    fontWeight: '500',
-                    color: 'var(--text-secondary)'
+                    fontWeight: '600',
+                    color: '#1a1d24'
                   }}>
                     {'Research Depth'}
                   </label>
@@ -264,8 +252,8 @@ export function LiquidGlassLanding() {
                     display: 'block', 
                     marginBottom: '0.5rem',
                     fontSize: '0.875rem',
-                    fontWeight: '500',
-                    color: 'var(--text-secondary)'
+                    fontWeight: '600',
+                    color: '#1a1d24'
                   }}>
                     {'Email (optional)'}
                   </label>
@@ -288,8 +276,8 @@ export function LiquidGlassLanding() {
                   display: 'block', 
                   marginBottom: '0.5rem',
                   fontSize: '0.875rem',
-                  fontWeight: '500',
-                  color: 'var(--text-secondary)'
+                  fontWeight: '600',
+                  color: '#1a1d24'
                 }}>
                   {'Webhook URL (optional)'}
                 </label>
@@ -309,11 +297,12 @@ export function LiquidGlassLanding() {
               {error && (
                 <div style={{
                   padding: '0.75rem 1rem',
-                  background: 'rgba(239, 68, 68, 0.1)',
-                  border: '1px solid rgba(239, 68, 68, 0.3)',
-                  borderRadius: '12px',
-                  color: '#fca5a5',
-                  fontSize: '0.875rem'
+                  background: 'linear-gradient(180deg, #fef2f2, #fee2e2)',
+                  border: '1px solid rgba(220, 38, 38, 0.3)',
+                  borderRadius: '8px',
+                  color: '#dc2626',
+                  fontSize: '0.875rem',
+                  boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 1px 3px rgba(220, 38, 38, 0.2)'
                 }}>
                   {error}
                 </div>
@@ -336,11 +325,12 @@ export function LiquidGlassLanding() {
                   type="button"
                   onClick={handleReset}
                   style={{
-                    background: 'linear-gradient(180deg, #2d3142, #252938)',
-                    border: '1px solid rgba(0, 0, 0, 0.5)',
+                    background: 'linear-gradient(180deg, #f5f7fa, #e8ecf1)',
+                    border: '1px solid rgba(0, 0, 0, 0.2)',
                     padding: '0.875rem 1.5rem',
-                    color: '#9da3b4',
-                    boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.05), inset 0 -1px 2px rgba(0, 0, 0, 0.2), 0 2px 4px rgba(0, 0, 0, 0.2)'
+                    color: '#4a5568',
+                    fontWeight: '600',
+                    boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 1px 3px rgba(0, 0, 0, 0.1)'
                   }}
                 >
                   {'Cancel'}
@@ -349,40 +339,50 @@ export function LiquidGlassLanding() {
             </form>
           </div>
         )}
+      </div>
 
         {bubbleState === "researching" && jobId && (
-          <div style={{ width: '100%', textAlign: 'center' }}>
+          <div style={{
+            background: '#ffffff',
+            border: '1px solid rgba(0, 0, 0, 0.12)',
+            borderRadius: '16px',
+            padding: '2.5rem',
+            boxShadow: 
+              'inset 0 1px 0 rgba(255, 255, 255, 0.9), ' +
+              '0 4px 12px rgba(0, 0, 0, 0.15), ' +
+              '0 12px 32px rgba(0, 0, 0, 0.2)',
+            textAlign: 'center'
+          }}>
             <div style={{
               width: '60px',
               height: '60px',
-              border: '4px solid rgba(74, 158, 255, 0.15)',
-              borderTop: '4px solid #4a9eff',
+              border: '4px solid rgba(74, 144, 226, 0.2)',
+              borderTop: '4px solid #4a90e2',
               borderRadius: '50%',
               animation: 'spin 1s linear infinite',
-              margin: '0 auto 1.5rem',
-              boxShadow: '0 4px 12px rgba(74, 158, 255, 0.3), inset 0 0 8px rgba(0, 0, 0, 0.3)'
+              margin: '0 auto 1.5rem'
             }} />
             <h3 style={{ 
               fontSize: '1.5rem', 
               fontWeight: '600', 
               margin: '0 0 0.5rem 0',
-              color: '#e8e9ed',
-              textShadow: '0 2px 4px rgba(0, 0, 0, 0.5), 0 0 20px rgba(74, 158, 255, 0.3)'
+              color: '#1a1d24'
             }}>
               {statusMessage || 'Research in progress...'}
             </h3>
-            <p style={{ color: 'var(--text-secondary)', marginBottom: '1.5rem' }}>
+            <p style={{ color: '#4a5568', marginBottom: '1.5rem' }}>
               {'AI agents are analyzing your topic'}
             </p>
             <button
               onClick={() => setIsDrawerOpen(true)}
               style={{
-                background: 'linear-gradient(180deg, #2d3142, #252938)',
-                border: '1px solid rgba(0, 0, 0, 0.5)',
+                background: 'linear-gradient(180deg, #f5f7fa, #e8ecf1)',
+                border: '1px solid rgba(0, 0, 0, 0.2)',
                 padding: '0.75rem 1.5rem',
                 fontSize: '0.9rem',
-                color: '#9da3b4',
-                boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.05), inset 0 -1px 2px rgba(0, 0, 0, 0.2), 0 2px 4px rgba(0, 0, 0, 0.2)'
+                color: '#4a5568',
+                fontWeight: '600',
+                boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 1px 3px rgba(0, 0, 0, 0.1)'
               }}
             >
               {'View Agent Activity'}
@@ -390,13 +390,14 @@ export function LiquidGlassLanding() {
             <button
               onClick={handleReset}
               style={{
-                background: 'linear-gradient(180deg, #2d3142, #252938)',
-                border: '1px solid rgba(0, 0, 0, 0.5)',
+                background: 'linear-gradient(180deg, #f5f7fa, #e8ecf1)',
+                border: '1px solid rgba(0, 0, 0, 0.2)',
                 padding: '0.75rem 1.5rem',
                 fontSize: '0.9rem',
                 marginLeft: '0.75rem',
-                color: '#9da3b4',
-                boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.05), inset 0 -1px 2px rgba(0, 0, 0, 0.2), 0 2px 4px rgba(0, 0, 0, 0.2)'
+                color: '#4a5568',
+                fontWeight: '600',
+                boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 1px 3px rgba(0, 0, 0, 0.1)'
               }}
             >
               {'New Research'}
@@ -408,6 +409,7 @@ export function LiquidGlassLanding() {
             `}</style>
           </div>
         )}
+      </div>
       </div>
 
       {/* Results section - shown below the bubble when research is active */}
@@ -443,7 +445,7 @@ export function LiquidGlassLanding() {
             left: 0,
             right: 0,
             bottom: 0,
-            background: 'rgba(0, 0, 0, 0.75)',
+            background: 'rgba(0, 0, 0, 0.4)',
             zIndex: 50,
             display: 'flex',
             alignItems: 'center',
@@ -453,15 +455,20 @@ export function LiquidGlassLanding() {
           onClick={() => setIsDrawerOpen(false)}
         >
           <div 
-            className="glass-panel"
             style={{
               maxWidth: '800px',
               width: '100%',
               maxHeight: '80vh',
               overflow: 'auto',
               position: 'relative',
-              background: 'linear-gradient(145deg, #2d3142, #252938)',
-              boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 20px 40px rgba(0, 0, 0, 0.7), 0 10px 20px rgba(0, 0, 0, 0.5)'
+              background: '#ffffff',
+              border: '1px solid rgba(0, 0, 0, 0.12)',
+              borderRadius: '16px',
+              padding: '2rem',
+              boxShadow: 
+                'inset 0 1px 0 rgba(255, 255, 255, 0.9), ' +
+                '0 8px 24px rgba(0, 0, 0, 0.2), ' +
+                '0 24px 48px rgba(0, 0, 0, 0.15)'
             }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -471,18 +478,19 @@ export function LiquidGlassLanding() {
               justifyContent: 'space-between',
               marginBottom: '1.5rem'
             }}>
-              <h3 style={{ margin: 0, fontSize: '1.5rem', fontWeight: '600' }}>
+              <h3 style={{ margin: 0, fontSize: '1.5rem', fontWeight: '600', color: '#1a1d24' }}>
                 {'Agent Activity Logs'}
               </h3>
               <button
                 onClick={() => setIsDrawerOpen(false)}
                 style={{
-                  background: 'linear-gradient(180deg, #2d3142, #252938)',
-                  border: '1px solid rgba(0, 0, 0, 0.5)',
+                  background: 'linear-gradient(180deg, #f5f7fa, #e8ecf1)',
+                  border: '1px solid rgba(0, 0, 0, 0.2)',
                   padding: '0.5rem 1rem',
                   fontSize: '0.875rem',
-                  color: '#9da3b4',
-                  boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.05), inset 0 -1px 2px rgba(0, 0, 0, 0.2), 0 2px 4px rgba(0, 0, 0, 0.2)'
+                  color: '#4a5568',
+                  fontWeight: '600',
+                  boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 1px 3px rgba(0, 0, 0, 0.1)'
                 }}
               >
                 {'Close'}
